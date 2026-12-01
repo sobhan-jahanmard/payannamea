@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { flushAnalyticsEvents, trackAnalyticsEvent } from "./analytics";
+import { ANALYTICS_EVENTS, pageEngagedEvent, pageScrollEvent, pageTimeEvent } from "./analytics-events";
 
 test("browser excludes staff and discards queued visitor events on staff login", async (t) => {
+  const guestView = ANALYTICS_EVENTS.PAGE_VIEW;
+  const customerEvent = ANALYTICS_EVENTS.ORDER_CREATED;
+  const failedEvent = pageTimeEvent("home", 25);
+  const queuedEvent = pageEngagedEvent("home", 15);
+  const guestAfterLogout = pageScrollEvent("home", 25);
   const local = new Map<string, string>();
   const session = new Map<string, string>();
   const storage = (map: Map<string, string>) => ({
@@ -30,33 +36,33 @@ test("browser excludes staff and discards queued visitor events on staff login",
     for (const role of ["admin", "operator"]) {
       local.set("payanname_auth_token", "staff-session");
       local.set("payanname_auth_user", JSON.stringify({ role }));
-      trackAnalyticsEvent("staff_page_view");
+      trackAnalyticsEvent(ANALYTICS_EVENTS.PAGE_VIEW);
       flushAnalyticsEvents();
     }
     assert.deepEqual(sent, []);
 
     local.clear();
-    trackAnalyticsEvent("guest_page_view");
+    trackAnalyticsEvent(guestView);
     await settle();
     local.set("payanname_auth_token", "customer-session");
     local.set("payanname_auth_user", JSON.stringify({ role: "customer" }));
-    trackAnalyticsEvent("customer_page_view");
+    trackAnalyticsEvent(customerEvent);
     await settle();
-    assert.deepEqual(sent, ["guest_page_view", "customer_page_view"]);
+    assert.deepEqual(sent, [guestView, customerEvent]);
 
     local.clear();
     fail = true;
-    trackAnalyticsEvent("failed_before_login");
-    trackAnalyticsEvent("queued_before_login");
+    trackAnalyticsEvent(failedEvent);
+    trackAnalyticsEvent(queuedEvent);
     await settle();
     local.set("payanname_auth_token", "staff-session");
     local.set("payanname_auth_user", JSON.stringify({ role: "admin" }));
     flushAnalyticsEvents();
     local.clear();
     fail = false;
-    trackAnalyticsEvent("guest_after_logout");
+    trackAnalyticsEvent(guestAfterLogout);
     await settle();
-    assert.deepEqual(sent, ["guest_page_view", "customer_page_view", "failed_before_login", "guest_after_logout"]);
+    assert.deepEqual(sent, [guestView, customerEvent, failedEvent, guestAfterLogout]);
   } finally {
     flushAnalyticsEvents();
     fetchMock.mock.restore();

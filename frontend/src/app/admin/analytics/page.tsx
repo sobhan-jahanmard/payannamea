@@ -7,9 +7,18 @@ import { AuthGate } from "../../../components/auth/AuthProvider";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
+import { Select } from "../../../components/ui/select";
+import { ANALYTICS_EVENTS, isAnalyticsEventFilter, type AnalyticsEventFilter } from "../../../lib/analytics-events";
 import { getAdminAnalytics } from "../../../lib/api";
 import { formatDateTime } from "../../../lib/format";
 import type { AnalyticsDashboard } from "../../../types/api";
+
+const eventOptions = Object.values(ANALYTICS_EVENTS);
+const eventLabels: Partial<Record<AnalyticsEventFilter, string>> = {
+  [ANALYTICS_EVENTS.PAGE_SCROLL]: "عمق پیمایش صفحه",
+  [ANALYTICS_EVENTS.PAGE_ENGAGED]: "نقاط زمانی تعامل با صفحه",
+  [ANALYTICS_EVENTS.PAGE_TIME]: "مدت تعامل با صفحه"
+};
 
 function dateInput(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -29,21 +38,21 @@ function AnalyticsPanel() {
   const [data, setData] = useState<AnalyticsDashboard | null>(null);
   const [from, setFrom] = useState(() => dateInput(new Date(Date.now() - 29 * 24 * 60 * 60 * 1_000)));
   const [to, setTo] = useState(() => dateInput(new Date()));
-  const [event, setEvent] = useState("");
+  const [event, setEvent] = useState<AnalyticsEventFilter | "">("");
   const [path, setPath] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function load(nextPage = page, overrides?: { event?: string; path?: string }) {
+  async function load(nextPage = page, overrides?: { event?: AnalyticsEventFilter; path?: string }) {
     setLoading(true);
     setError(null);
     try {
       setData(await getAdminAnalytics({
         from: from ? new Date(`${from}T00:00:00`).toISOString() : undefined,
         to: to ? new Date(`${to}T23:59:59.999`).toISOString() : undefined,
-        event: (overrides?.event ?? event).trim() || undefined,
+        event: (overrides?.event ?? event) || undefined,
         path: (overrides?.path ?? path).trim() || undefined,
         search: search.trim() || undefined,
         page: nextPage,
@@ -85,7 +94,24 @@ function AnalyticsPanel() {
       <section className="tool-surface grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-5">
         <Filter label="از تاریخ"><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Filter>
         <Filter label="تا تاریخ"><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Filter>
-        <Filter label="نام رویداد"><Input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="مثلاً order_created" /></Filter>
+        <Filter label="نام رویداد" htmlFor="analytics-event-filter">
+          <Select
+            id="analytics-event-filter"
+            value={event}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value === "" || isAnalyticsEventFilter(value)) setEvent(value);
+            }}
+          >
+            <option value="">همه رویدادها</option>
+            {event && !eventOptions.some((option) => option === event) ? <option value={event} dir="ltr">{event}</option> : null}
+            {eventOptions.map((option) => (
+              <option key={option} value={option} dir={eventLabels[option] ? "rtl" : "ltr"}>
+                {eventLabels[option] ?? option}
+              </option>
+            ))}
+          </Select>
+        </Filter>
         <Filter label="مسیر صفحه"><Input value={path} onChange={(e) => setPath(e.target.value)} placeholder="مثلاً /order" /></Filter>
         <div className="flex items-end">
           <Button className="w-full" type="button" onClick={() => void load(1)} loading={loading}>
@@ -165,8 +191,8 @@ function AnalyticsPanel() {
   );
 }
 
-function Filter({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="space-y-2"><Label>{label}</Label>{children}</div>;
+function Filter({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
+  return <div className="space-y-2"><Label htmlFor={htmlFor}>{label}</Label>{children}</div>;
 }
 
 function Metric({ label, value }: { label: string; value: string }) {

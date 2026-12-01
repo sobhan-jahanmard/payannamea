@@ -1,3 +1,4 @@
+import type { AnalyticsEventName } from "../lib/analytics-events";
 import type { OrderStatus } from "../lib/order-status";
 export type { OrderStatus };
 
@@ -253,7 +254,7 @@ export interface AnalyticsEventRecord {
   id: string;
   visitor_id: string;
   session_id: string;
-  event_name: string;
+  event_name: AnalyticsEventName;
   path: string;
   properties: Record<string, string | number | boolean>;
   created_at: string;
@@ -268,7 +269,7 @@ export interface AnalyticsDashboard {
     page_views: number;
     avg_engaged_seconds: number;
   };
-  top_events: Array<{ event_name: string; count: number; visitors: number }>;
+  top_events: Array<{ event_name: AnalyticsEventName; count: number; visitors: number }>;
   top_pages: Array<{ path: string; views: number; visitors: number; sessions: number }>;
   daily: Array<{ date: string; events: number; page_views: number; visitors: number; sessions: number }>;
   events: AnalyticsEventRecord[];

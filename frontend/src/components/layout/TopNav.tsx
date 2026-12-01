@@ -18,6 +18,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { ANALYTICS_EVENTS } from "../../lib/analytics-events";
 import { cn } from "../../lib/utils";
 import { useAuth } from "../auth/AuthProvider";
 
@@ -37,25 +38,25 @@ export function TopNav() {
   const isCustomer = isCustomerPreview || user?.role === "customer";
   const canUseCustomerPages = Boolean(user);
   const navItems = [
-    { href: "/", label: "خانه", icon: Home },
+    { href: "/", label: "خانه", icon: Home, event: ANALYTICS_EVENTS.NAV_HOME_CLICKED },
     ...(!user || canUseCustomerPages
-      ? [{ href: "/order", label: user && !isCustomer ? "ثبت سفارش برای مشتری" : "ثبت سفارش", icon: ClipboardList }]
+      ? [{ href: "/order", label: user && !isCustomer ? "ثبت سفارش برای مشتری" : "ثبت سفارش", icon: ClipboardList, event: ANALYTICS_EVENTS.NAV_ORDER_CLICKED }]
       : []),
     ...(canUseCustomerPages
-      ? [{ href: "/orders", label: isAdmin ? "همه سفارش‌ها" : user && !isCustomer ? "سفارش‌های ثبت‌شده" : "سفارش‌های من", icon: ListOrdered }]
+      ? [{ href: "/orders", label: isAdmin ? "همه سفارش‌ها" : user && !isCustomer ? "سفارش‌های ثبت‌شده" : "سفارش‌های من", icon: ListOrdered, event: ANALYTICS_EVENTS.NAV_ORDERS_CLICKED }]
       : []),
     ...(!isCustomerPreview && canFollowUp
       ? [
-          { href: "/follow-up", label: "پیگیری شماره", icon: SearchCheck },
-          { href: "/follow-up/list", label: "لیست پیگیری‌ها", icon: ClipboardList },
+          { href: "/follow-up", label: "پیگیری شماره", icon: SearchCheck, event: ANALYTICS_EVENTS.NAV_FOLLOW_UP_CLICKED },
+          { href: "/follow-up/list", label: "لیست پیگیری‌ها", icon: ClipboardList, event: ANALYTICS_EVENTS.NAV_FOLLOW_UP_LIST_CLICKED },
         ]
       : []),
     ...(!isCustomerPreview && isAdmin
       ? [
-          { href: "/admin", label: "مدیریت", icon: LayoutDashboard },
-          { href: "/admin/users", label: "کاربران", icon: Users },
-          { href: "/admin/analytics", label: "آمار بازدید", icon: ChartNoAxesCombined },
-          { href: "/admin/advertising", label: "تبلیغات", icon: Megaphone },
+          { href: "/admin", label: "مدیریت", icon: LayoutDashboard, event: ANALYTICS_EVENTS.NAV_ADMIN_CLICKED },
+          { href: "/admin/users", label: "کاربران", icon: Users, event: ANALYTICS_EVENTS.NAV_ADMIN_USERS_CLICKED },
+          { href: "/admin/analytics", label: "آمار بازدید", icon: ChartNoAxesCombined, event: ANALYTICS_EVENTS.NAV_ADMIN_ANALYTICS_CLICKED },
+          { href: "/admin/advertising", label: "تبلیغات", icon: Megaphone, event: ANALYTICS_EVENTS.NAV_ADMIN_ADVERTISING_CLICKED },
         ]
       : []),
   ];
@@ -66,7 +67,7 @@ export function TopNav() {
         <Link
           href="/"
           className="flex items-center gap-3"
-          data-analytics-event="nav_brand_clicked"
+          data-analytics-event={ANALYTICS_EVENTS.NAV_BRAND_CLICKED}
         >
           <Image
             src="/images/daneshyar-logo.png"
@@ -100,7 +101,7 @@ export function TopNav() {
               <Link
                 key={item.href}
                 href={item.href}
-                data-analytics-event={`nav_${item.href === "/" ? "home" : item.href.slice(1).replaceAll("/", "_")}_clicked`}
+                data-analytics-event={item.event}
                 className={cn(
                   "inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-medium transition",
                   isActive
@@ -127,7 +128,7 @@ export function TopNav() {
               <button
                 type="button"
                 onClick={auth.logout}
-                data-analytics-event="nav_logout_clicked"
+                data-analytics-event={ANALYTICS_EVENTS.NAV_LOGOUT_CLICKED}
                 className="inline-flex h-10 items-center gap-2 rounded-md border border-border bg-white px-3 text-sm font-medium text-foreground transition hover:bg-muted"
                 title="خروج از حساب"
               >
@@ -138,7 +139,7 @@ export function TopNav() {
           ) : (
             <Link
                 href="/login"
-                data-analytics-event="nav_login_clicked"
+                data-analytics-event={ANALYTICS_EVENTS.NAV_LOGIN_CLICKED}
                 className={cn(
                   "inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-medium transition",
                   pathname.startsWith("/login")

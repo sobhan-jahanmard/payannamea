@@ -18,6 +18,7 @@ import { Button } from "../components/ui/button";
 
 import { FreeConsultationForm } from "../components/landing/FreeConsultationForm";
 import { getServicePricing, type ServicePricing } from "../server/service-pricing";
+import { ANALYTICS_EVENTS } from "../lib/analytics-events";
 import { editingService } from "../lib/order-options";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +53,7 @@ const features = [
 const services = [
   {
     analyticsKey: "bachelor_thesis",
+    impressionEvent: ANALYTICS_EVENTS.LANDING_SERVICE_BACHELOR_THESIS_VIEWED,
     sampleFile: "bachelor-thesis.pdf",
     icon: FileText,
     title: "پایان‌نامه کارشناسی",
@@ -59,6 +61,7 @@ const services = [
   },
   {
     analyticsKey: "master_thesis",
+    impressionEvent: ANALYTICS_EVENTS.LANDING_SERVICE_MASTER_THESIS_VIEWED,
     sampleFile: "master-thesis.pdf",
     icon: FileText,
     title: "پایان‌نامه کارشناسی ارشد",
@@ -66,6 +69,7 @@ const services = [
   },
   {
     analyticsKey: "proposal",
+    impressionEvent: ANALYTICS_EVENTS.LANDING_SERVICE_PROPOSAL_VIEWED,
     sampleFile: "proposal.pdf",
     icon: ClipboardList,
     title: "پروپوزال پایان‌نامه",
@@ -73,6 +77,7 @@ const services = [
   },
   {
     analyticsKey: "research_assignment",
+    impressionEvent: ANALYTICS_EVENTS.LANDING_SERVICE_RESEARCH_ASSIGNMENT_VIEWED,
     sampleFile: "research-assignment.pdf",
     icon: SearchCheck,
     title: "تحقیق دانشگاهی",
@@ -80,6 +85,7 @@ const services = [
   },
   {
     analyticsKey: "presentation",
+    impressionEvent: ANALYTICS_EVENTS.LANDING_SERVICE_PRESENTATION_VIEWED,
     sampleFile: "presentation.pdf",
     icon: Presentation,
     title: "ارائه و پاورپوینت",
@@ -87,6 +93,7 @@ const services = [
   },
   {
     analyticsKey: editingService.order_type,
+    impressionEvent: ANALYTICS_EVENTS.LANDING_SERVICE_EDITING_VIEWED,
     sampleFile: "editing.pdf",
     icon: PenLine,
     title: editingService.label,
@@ -118,7 +125,7 @@ export default async function LandingPage() {
         <Link
           href="/order"
           className="flex min-h-12 items-center justify-center gap-2 bg-amber-300 px-4 py-2 text-center text-sm font-bold text-slate-950 transition hover:bg-amber-200 sm:text-base"
-          data-analytics-event="landing_discount_banner_clicked"
+          data-analytics-event={ANALYTICS_EVENTS.LANDING_DISCOUNT_BANNER_CLICKED}
           data-analytics-discount={ORDER_DISCOUNT_PERCENT}
         >
           <span className="flex flex-wrap items-center justify-center gap-x-2">
@@ -177,7 +184,7 @@ export default async function LandingPage() {
               >
                 <Link
                   href="/order"
-                  data-analytics-event="landing_order_cta_clicked"
+                  data-analytics-event={ANALYTICS_EVENTS.LANDING_ORDER_CTA_CLICKED}
                   data-analytics-location="hero"
                 >
                   ثبت سفارش
@@ -191,7 +198,7 @@ export default async function LandingPage() {
               >
                 <Link
                   href="/orders"
-                  data-analytics-event="landing_orders_cta_clicked"
+                  data-analytics-event={ANALYTICS_EVENTS.LANDING_ORDERS_CTA_CLICKED}
                   data-analytics-location="hero"
                 >
                   سفارش‌های من
@@ -239,7 +246,7 @@ export default async function LandingPage() {
                         <a
                           href={`/sample/${service.sampleFile}`}
                           download
-                          data-analytics-event="landing_sample_download_clicked"
+                          data-analytics-event={ANALYTICS_EVENTS.LANDING_SAMPLE_DOWNLOAD_CLICKED}
                           data-analytics-label={service.analyticsKey}
                           data-analytics-location="sample_download"
                         >
@@ -313,7 +320,7 @@ export default async function LandingPage() {
               <article
                 key={service.title}
                 className="tool-surface p-5"
-                data-analytics-impression={`landing_service_${service.analyticsKey}_viewed`}
+                data-analytics-impression={service.impressionEvent}
                 data-analytics-label={service.analyticsKey}
               >
                 <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-md bg-teal-50 text-primary">

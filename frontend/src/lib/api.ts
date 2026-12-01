@@ -23,6 +23,7 @@ import type {
 } from "../types/api";
 import type { LocalReviewScore } from "./review-scores";
 import type { AdvertisingCampaign, AdvertisingChannel, CampaignInput, CampaignUpdate } from "./advertising";
+import type { AnalyticsEventFilter } from "./analytics-events";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 const TOKEN_KEY = "payanname_auth_token";
@@ -255,7 +256,7 @@ export async function listAdminOrders(statusFilter?: string): Promise<Order[]> {
 export async function getAdminAnalytics(params: {
   from?: string;
   to?: string;
-  event?: string;
+  event?: AnalyticsEventFilter;
   path?: string;
   search?: string;
   page?: number;

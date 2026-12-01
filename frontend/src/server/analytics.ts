@@ -2,6 +2,13 @@ import { randomUUID } from "node:crypto";
 
 import { z } from "zod";
 
+import {
+  ANALYTICS_EVENTS,
+  ANALYTICS_EVENT_PATTERN,
+  analyticsEventFamilyPattern,
+  isAnalyticsEventFilter,
+  isAnalyticsEventName
+} from "../lib/analytics-events";
 import { getDataSource } from "./db/data-source";
 import { AnalyticsEventSchema } from "./db/entities";
 
@@ -14,7 +21,7 @@ const propertyValueSchema = z.union([
 export const analyticsEventSchema = z.object({
   visitor_id: z.string().uuid(),
   session_id: z.string().uuid(),
-  event_name: z.string().regex(/^[a-z0-9_]+$/).max(120),
+  event_name: z.string().refine(isAnalyticsEventName, "Unknown analytics event"),
   path: z.string().startsWith("/").max(500),
   properties: z.record(z.string().regex(/^[a-z0-9_]+$/).max(80), propertyValueSchema)
     .refine((properties) => Object.keys(properties).length <= 20, "Too many event properties")
@@ -39,7 +46,7 @@ export async function recordAnalyticsEvent(rawInput: unknown): Promise<void> {
 export const analyticsQuerySchema = z.object({
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
-  event: z.string().trim().max(120).optional(),
+  event: z.string().trim().refine((event) => !event || isAnalyticsEventFilter(event), "Unknown analytics event").optional(),
   path: z.string().trim().max(500).optional(),
   search: z.string().trim().max(200).optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -55,8 +62,12 @@ function buildWhere(query: AnalyticsQuery) {
   const conditions = ["created_at >= $1", "created_at <= $2"];
 
   if (query.event) {
-    values.push(query.event);
-    conditions.push(`event_name = $${values.length}`);
+    const familyPattern = analyticsEventFamilyPattern(query.event);
+    values.push(familyPattern ?? query.event);
+    conditions.push(`event_name ${familyPattern ? "~" : "="} $${values.length}`);
+  } else {
+    values.push(ANALYTICS_EVENT_PATTERN);
+    conditions.push(`event_name ~ $${values.length}`);
   }
   if (query.path) {
     values.push(`%${query.path}%`);
@@ -76,6 +87,9 @@ export async function getAnalyticsDashboard(rawQuery: unknown) {
   const dataSource = await getDataSource();
   const where = buildWhere(query);
   const offset = (query.page - 1) * query.limit;
+  const pageViewParam = `$${where.values.length + 1}`;
+  const pageTimeParam = `$${where.values.length + 2}`;
+  const pageViewValues = [...where.values, ANALYTICS_EVENTS.PAGE_VIEW];
 
   const [summaryRows, eventRows, pageRows, dailyRows, records, countRows] = await Promise.all([
     dataSource.query(
@@ -83,14 +97,14 @@ export async function getAnalyticsDashboard(rawQuery: unknown) {
         count(*)::int as total_events,
         count(distinct visitor_id)::int as unique_visitors,
         count(distinct session_id)::int as sessions,
-        count(*) filter (where event_name = 'page_view')::int as page_views,
+        count(*) filter (where event_name = ${pageViewParam})::int as page_views,
         coalesce(round(avg(
-          case when event_name like 'page_time_%'
+          case when event_name ~ ${pageTimeParam}
             and properties->>'engaged_seconds' ~ '^[0-9]+(\\.[0-9]+)?$'
           then (properties->>'engaged_seconds')::numeric end
         ), 1), 0)::float as avg_engaged_seconds
       from analytics_events where ${where.sql}`,
-      where.values
+      [...pageViewValues, analyticsEventFamilyPattern(ANALYTICS_EVENTS.PAGE_TIME)]
     ),
     dataSource.query(
       `select event_name, count(*)::int as count, count(distinct visitor_id)::int as visitors
@@ -101,19 +115,19 @@ export async function getAnalyticsDashboard(rawQuery: unknown) {
     dataSource.query(
       `select path, count(*)::int as views, count(distinct visitor_id)::int as visitors,
         count(distinct session_id)::int as sessions
-       from analytics_events where ${where.sql} and event_name = 'page_view'
+       from analytics_events where ${where.sql} and event_name = ${pageViewParam}
        group by path order by views desc, path asc limit 30`,
-      where.values
+      pageViewValues
     ),
     dataSource.query(
       `select to_char(date_trunc('day', created_at), 'YYYY-MM-DD') as date,
         count(*)::int as events,
-        count(*) filter (where event_name = 'page_view')::int as page_views,
+        count(*) filter (where event_name = ${pageViewParam})::int as page_views,
         count(distinct visitor_id)::int as visitors,
         count(distinct session_id)::int as sessions
        from analytics_events where ${where.sql}
        group by date_trunc('day', created_at) order by date_trunc('day', created_at) asc`,
-      where.values
+      pageViewValues
     ),
     dataSource.query(
       `select id, visitor_id, session_id, event_name, path, properties, created_at

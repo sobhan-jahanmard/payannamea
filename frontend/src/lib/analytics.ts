@@ -1,11 +1,12 @@
 import { getStoredToken, getStoredUser } from "./api";
+import { isAnalyticsEventName, type AnalyticsEventName } from "./analytics-events";
 
 export type AnalyticsProperties = Record<string, string | number | boolean>;
 
 type QueuedAnalyticsEvent = {
   visitor_id: string;
   session_id: string;
-  event_name: string;
+  event_name: AnalyticsEventName;
   path: string;
   properties: AnalyticsProperties;
 };
@@ -171,10 +172,10 @@ export function flushAnalyticsEvents(): void {
 }
 
 export function trackAnalyticsEvent(
-  eventName: string,
+  eventName: AnalyticsEventName,
   properties: AnalyticsProperties = {},
 ): void {
-  if (!analyticsEnabled()) return;
+  if (!analyticsEnabled() || !isAnalyticsEventName(eventName)) return;
   queue.push({
     visitor_id: visitorId(),
     session_id: sessionId(),

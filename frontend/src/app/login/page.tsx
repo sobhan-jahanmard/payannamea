@@ -10,6 +10,7 @@ import { z } from "zod";
 import { useAuth } from "../../components/auth/AuthProvider";
 import { PhoneAuthForm } from "../../components/auth/PhoneAuthForm";
 import { clearCapturedUtmSource, trackAnalyticsEvent } from "../../lib/analytics";
+import { ANALYTICS_EVENTS } from "../../lib/analytics-events";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
@@ -31,7 +32,7 @@ export default function LoginPage() {
 
   function onCustomerAuthenticated() {
     clearCapturedUtmSource();
-    trackAnalyticsEvent("customer_login_completed");
+    trackAnalyticsEvent(ANALYTICS_EVENTS.CUSTOMER_LOGIN_COMPLETED);
     router.push("/orders");
   }
 
@@ -39,10 +40,10 @@ export default function LoginPage() {
     setError(null);
     try {
       await login({ username: values.username.trim(), password: values.password });
-      trackAnalyticsEvent("staff_login_completed");
+      trackAnalyticsEvent(ANALYTICS_EVENTS.STAFF_LOGIN_COMPLETED);
       router.push("/orders");
     } catch (loginError) {
-      trackAnalyticsEvent("admin_login_failed");
+      trackAnalyticsEvent(ANALYTICS_EVENTS.ADMIN_LOGIN_FAILED);
       setError(loginError instanceof Error ? loginError.message : "ورود ناموفق بود");
     }
   }
@@ -74,7 +75,7 @@ export default function LoginPage() {
           <form
             onSubmit={adminForm.handleSubmit(submitAdmin)}
             className="grid gap-4"
-            data-analytics-form="admin_login_form"
+            data-analytics-form={ANALYTICS_EVENTS.ADMIN_LOGIN_FORM_STARTED}
           >
             <div className="space-y-2">
               <Label>نام کاربری یا ایمیل</Label>
@@ -98,7 +99,7 @@ export default function LoginPage() {
           type="button"
           className="mt-5 text-xs font-medium text-muted-foreground hover:text-primary"
           onClick={() => { setAdminMode((value) => !value); setError(null); }}
-          data-analytics-event="login_mode_toggled"
+          data-analytics-event={ANALYTICS_EVENTS.LOGIN_MODE_TOGGLED}
         >
           {adminMode ? "بازگشت به ورود با موبایل" : "ورود مدیر یا اپراتور"}
         </button>

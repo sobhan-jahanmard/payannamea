@@ -28,6 +28,7 @@ import { createOrder, uploadOrderFile } from "../../lib/api";
 import { INFORMATION_SOURCE_EXTENSIONS, isPresentationOrder, DEFAULT_PRESENTATION_STYLE, DEFAULT_PRESENTATION_FONT, PRESENTATION_STYLES, PRESENTATION_FONTS, presentationStyleLabel } from "../../lib/presentation";
 import { PresentationOptions } from "../../components/presentation-options";
 import { trackAnalyticsEvent } from "../../lib/analytics";
+import { ANALYTICS_EVENTS } from "../../lib/analytics-events";
 import { formatBytes } from "../../lib/format";
 import { jalaliDateToUtcIso, jalaliMonthLength, utcIsoToJalaliDate } from "../../lib/jalali";
 import {
@@ -376,7 +377,7 @@ function OrderForm() {
         });
       }
       if (valid && hasRequiredCustomerPhone) {
-        trackAnalyticsEvent("order_step_completed", {
+        trackAnalyticsEvent(ANALYTICS_EVENTS.ORDER_STEP_COMPLETED, {
           step_number: step + 1,
           step_name: steps[step],
           order_type: watched.order_type
@@ -385,7 +386,7 @@ function OrderForm() {
         setMaxVisitedStep((visited) => Math.max(visited, next));
         setStep(next);
       } else {
-        trackAnalyticsEvent("order_step_validation_failed", {
+        trackAnalyticsEvent(ANALYTICS_EVENTS.ORDER_STEP_VALIDATION_FAILED, {
           step_number: step + 1,
           step_name: steps[step]
         });
@@ -397,7 +398,7 @@ function OrderForm() {
 
   function goToStep(index: number) {
     if (index <= maxVisitedStep) {
-      trackAnalyticsEvent("order_step_navigated", {
+      trackAnalyticsEvent(ANALYTICS_EVENTS.ORDER_STEP_NAVIGATED, {
         from_step: step + 1,
         to_step: index + 1
       });
@@ -406,7 +407,7 @@ function OrderForm() {
   }
 
   function goPrevious() {
-    trackAnalyticsEvent("order_step_back_clicked", { from_step: step + 1 });
+    trackAnalyticsEvent(ANALYTICS_EVENTS.ORDER_STEP_BACK_CLICKED, { from_step: step + 1 });
     setStep((current) => Math.max(current - 1, 0));
   }
 
@@ -455,7 +456,7 @@ function OrderForm() {
     };
 
     try {
-      trackAnalyticsEvent("order_submission_started", {
+      trackAnalyticsEvent(ANALYTICS_EVENTS.ORDER_SUBMISSION_STARTED, {
         order_type: values.order_type,
         file_count: totalFiles,
         has_referral_code: Boolean(compact(values.moarref_code))
@@ -470,7 +471,7 @@ function OrderForm() {
       for (const file of supportingFiles) {
         await uploadOrderFile(order.id, "supporting_material", file);
       }
-      trackAnalyticsEvent("order_created", {
+      trackAnalyticsEvent(ANALYTICS_EVENTS.ORDER_CREATED, {
         order_type: values.order_type,
         file_count: totalFiles,
         has_referral_code: Boolean(compact(values.moarref_code))
@@ -478,7 +479,7 @@ function OrderForm() {
       setCreatedOrder(order);
       router.push("/orders");
     } catch (error) {
-      trackAnalyticsEvent("order_submission_failed", {
+      trackAnalyticsEvent(ANALYTICS_EVENTS.ORDER_SUBMISSION_FAILED, {
         order_type: values.order_type,
         file_count: totalFiles
       });
@@ -493,7 +494,7 @@ function OrderForm() {
       <form
         onSubmit={(event) => event.preventDefault()}
         className="grid gap-5"
-        data-analytics-form="order_form"
+        data-analytics-form={ANALYTICS_EVENTS.ORDER_FORM_STARTED}
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>

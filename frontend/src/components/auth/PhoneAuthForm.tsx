@@ -4,6 +4,7 @@ import { LockKeyhole, Phone } from "lucide-react";
 import { useState } from "react";
 
 import { captureUtmSource } from "../../lib/analytics";
+import { ANALYTICS_EVENTS } from "../../lib/analytics-events";
 import { getPhoneAuthStatus } from "../../lib/api";
 import { CONSULTATION_ALREADY_REGISTERED, passwordSetupSchema } from "../../lib/phone-auth-schema";
 import { Button } from "../ui/button";
@@ -68,7 +69,11 @@ export function PhoneAuthForm({ purpose = "login", onAuthenticated }: {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4" data-analytics-form={purpose === "consultation" ? "consultation_form" : "phone_login_form"}>
+    <form
+      onSubmit={submit}
+      className="grid gap-4"
+      data-analytics-form={purpose === "consultation" ? ANALYTICS_EVENTS.CONSULTATION_FORM_STARTED : ANALYTICS_EVENTS.PHONE_LOGIN_FORM_STARTED}
+    >
       <div className="space-y-2">
         <Label htmlFor={`${prefix}-phone`}>شماره موبایل فعال در تلگرام</Label>
         <Input id={`${prefix}-phone`} className="ltr bg-white text-left" type="tel" inputMode="tel" autoComplete="username" placeholder="09123456789" maxLength={40} value={phone} readOnly={step !== "phone"} disabled={loading} onChange={(event) => { setPhone(event.target.value); setError(null); setNotice(null); }} required />

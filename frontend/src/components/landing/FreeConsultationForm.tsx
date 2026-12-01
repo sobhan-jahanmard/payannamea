@@ -4,6 +4,7 @@ import { CheckCircle2, Headphones } from "lucide-react";
 import { useState } from "react";
 
 import { clearCapturedUtmSource, trackAnalyticsEvent } from "../../lib/analytics";
+import { ANALYTICS_EVENTS } from "../../lib/analytics-events";
 import { CONSULTATION_REGISTERED } from "../../lib/phone-auth-schema";
 import { PhoneAuthForm } from "../auth/PhoneAuthForm";
 
@@ -13,7 +14,7 @@ export function FreeConsultationForm() {
   function onConsultationRegistered() {
     clearCapturedUtmSource();
     setMessage(CONSULTATION_REGISTERED);
-    trackAnalyticsEvent("consultation_lead_submitted", { location: "landing_hero" });
+    trackAnalyticsEvent(ANALYTICS_EVENTS.CONSULTATION_LEAD_SUBMITTED, { location: "landing_hero" });
   }
 
   return (
