@@ -75,7 +75,16 @@ export function PhoneAuthForm({ purpose = "login", onAuthenticated }: {
       data-analytics-form={purpose === "consultation" ? ANALYTICS_EVENTS.CONSULTATION_FORM_STARTED : ANALYTICS_EVENTS.PHONE_LOGIN_FORM_STARTED}
     >
       <div className="space-y-2">
-        <Label htmlFor={`${prefix}-phone`}>شماره موبایل فعال در تلگرام</Label>
+        {purpose === "consultation" ? (
+          <Label htmlFor={`${prefix}-phone`} className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold leading-6">
+            شماره موبایل{" "}
+            <strong className="rounded-md border-2 border-amber-500 bg-amber-300 px-3 py-1 text-base font-black leading-6 text-slate-950 shadow-sm">
+              فعال در تلگرام
+            </strong>
+          </Label>
+        ) : (
+          <Label htmlFor={`${prefix}-phone`}>شماره موبایل فعال در تلگرام</Label>
+        )}
         <Input id={`${prefix}-phone`} className="ltr bg-white text-left" type="tel" inputMode="tel" autoComplete="username" placeholder="09123456789" maxLength={40} value={phone} readOnly={step !== "phone"} disabled={loading} onChange={(event) => { setPhone(event.target.value); setError(null); setNotice(null); }} required />
       </div>
       {step !== "phone" ? (

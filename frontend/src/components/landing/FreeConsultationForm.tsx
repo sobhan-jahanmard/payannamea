@@ -25,7 +25,7 @@ export function FreeConsultationForm() {
       <h2 className="text-xl font-semibold">درخواست مشاوره رایگان</h2>
       <p className="mt-2 text-sm leading-7 text-slate-800">
         اگر درباره انتخاب خدمت، مراحل انجام، زمان یا هزینه سؤال دارید، شماره
-        موبایل فعال در تلگرام خود را وارد کنید. کارشناسان ما برای بررسی اولیه و راهنمایی
+        موبایل <strong className="font-bold text-slate-950">فعال در تلگرام</strong> خود را وارد کنید. کارشناسان ما برای بررسی اولیه و راهنمایی
         از طریق تلگرامِ همین شماره با شما در ارتباط خواهند بود.
       </p>
 
