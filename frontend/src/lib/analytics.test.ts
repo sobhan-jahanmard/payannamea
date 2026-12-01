@@ -1,7 +1,28 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { flushAnalyticsEvents, trackAnalyticsEvent } from "./analytics";
-import { ANALYTICS_EVENTS, pageEngagedEvent, pageScrollEvent, pageTimeEvent } from "./analytics-events";
+import { analyticsEventGroups, getAnalyticsEventGuide } from "./analytics-event-guide";
+import { ANALYTICS_EVENTS, isAnalyticsEventName, pageEngagedEvent, pageScrollEvent, pageTimeEvent } from "./analytics-events";
+import { ORDER_DISCOUNT_PERCENT } from "./order-options";
+
+test("event picker offers current events with descriptions and retains historical names for reports", () => {
+  const options = analyticsEventGroups.flatMap(({ events }) => events);
+  assert.equal(options.length, new Set(options).size);
+  assert.ok(options.includes(ANALYTICS_EVENTS.CUSTOMER_LOGIN_COMPLETED));
+  assert.equal(getAnalyticsEventGuide(ANALYTICS_EVENTS.CUSTOMER_LOGIN_COMPLETED).href, "/login");
+  assert.equal(options.includes(ANALYTICS_EVENTS.LANDING_DISCOUNT_BANNER_CLICKED), ORDER_DISCOUNT_PERCENT > 0);
+  for (const event of [ANALYTICS_EVENTS.STAFF_LOGIN_COMPLETED, ANALYTICS_EVENTS.NAV_ADMIN_USERS_CLICKED, ANALYTICS_EVENTS.OTP_REQUESTED]) {
+    assert.equal(options.includes(event), false);
+    assert.equal(isAnalyticsEventName(event), true);
+    assert.equal(getAnalyticsEventGuide(event).group, "archived");
+  }
+  for (const event of options) {
+    const guide = getAnalyticsEventGuide(event);
+    assert.ok(guide.description.length > 0);
+    assert.ok(!guide.href || /^\/(?!\/)/.test(guide.href));
+  }
+  assert.deepEqual(getAnalyticsEventGuide(pageScrollEvent("home", 25)), getAnalyticsEventGuide(ANALYTICS_EVENTS.PAGE_SCROLL));
+});
 
 test("browser excludes staff and discards queued visitor events on staff login", async (t) => {
   const guestView = ANALYTICS_EVENTS.PAGE_VIEW;

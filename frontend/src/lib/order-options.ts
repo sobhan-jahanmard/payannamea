@@ -1,5 +1,7 @@
 import serviceCatalog from "./service-catalog.json";
 
+export const ORDER_DISCOUNT_PERCENT: number = 0;
+
 export const editingService = serviceCatalog.find(({ order_type }) => order_type === "editing")!;
 
 export function isEditingOrder(order: { order_type?: string | null }): boolean {

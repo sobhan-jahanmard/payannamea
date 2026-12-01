@@ -47,16 +47,16 @@ export function TopNav() {
       : []),
     ...(!isCustomerPreview && canFollowUp
       ? [
-          { href: "/follow-up", label: "پیگیری شماره", icon: SearchCheck, event: ANALYTICS_EVENTS.NAV_FOLLOW_UP_CLICKED },
-          { href: "/follow-up/list", label: "لیست پیگیری‌ها", icon: ClipboardList, event: ANALYTICS_EVENTS.NAV_FOLLOW_UP_LIST_CLICKED },
+          { href: "/follow-up", label: "پیگیری شماره", icon: SearchCheck },
+          { href: "/follow-up/list", label: "لیست پیگیری‌ها", icon: ClipboardList },
         ]
       : []),
     ...(!isCustomerPreview && isAdmin
       ? [
-          { href: "/admin", label: "مدیریت", icon: LayoutDashboard, event: ANALYTICS_EVENTS.NAV_ADMIN_CLICKED },
-          { href: "/admin/users", label: "کاربران", icon: Users, event: ANALYTICS_EVENTS.NAV_ADMIN_USERS_CLICKED },
-          { href: "/admin/analytics", label: "آمار بازدید", icon: ChartNoAxesCombined, event: ANALYTICS_EVENTS.NAV_ADMIN_ANALYTICS_CLICKED },
-          { href: "/admin/advertising", label: "تبلیغات", icon: Megaphone, event: ANALYTICS_EVENTS.NAV_ADMIN_ADVERTISING_CLICKED },
+          { href: "/admin", label: "مدیریت", icon: LayoutDashboard },
+          { href: "/admin/users", label: "کاربران", icon: Users },
+          { href: "/admin/analytics", label: "آمار بازدید", icon: ChartNoAxesCombined },
+          { href: "/admin/advertising", label: "تبلیغات", icon: Megaphone },
         ]
       : []),
   ];
@@ -101,7 +101,7 @@ export function TopNav() {
               <Link
                 key={item.href}
                 href={item.href}
-                data-analytics-event={item.event}
+                data-analytics-event={"event" in item ? item.event : undefined}
                 className={cn(
                   "inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-medium transition",
                   isActive

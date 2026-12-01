@@ -19,11 +19,10 @@ import { Button } from "../components/ui/button";
 import { FreeConsultationForm } from "../components/landing/FreeConsultationForm";
 import { getServicePricing, type ServicePricing } from "../server/service-pricing";
 import { ANALYTICS_EVENTS } from "../lib/analytics-events";
-import { editingService } from "../lib/order-options";
+import { editingService, ORDER_DISCOUNT_PERCENT } from "../lib/order-options";
 
 export const dynamic = "force-dynamic";
 
-const ORDER_DISCOUNT_PERCENT: number = 0;
 const ORDER_DISCOUNT_LABEL = ORDER_DISCOUNT_PERCENT.toLocaleString("fa-IR");
 
 const steps = [

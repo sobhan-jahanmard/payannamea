@@ -40,7 +40,6 @@ export default function LoginPage() {
     setError(null);
     try {
       await login({ username: values.username.trim(), password: values.password });
-      trackAnalyticsEvent(ANALYTICS_EVENTS.STAFF_LOGIN_COMPLETED);
       router.push("/orders");
     } catch (loginError) {
       trackAnalyticsEvent(ANALYTICS_EVENTS.ADMIN_LOGIN_FAILED);

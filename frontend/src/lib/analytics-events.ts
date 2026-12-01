@@ -81,10 +81,10 @@ const eventFamilyPatterns = {
 };
 
 type AnalyticsEventFamily = keyof typeof eventFamilyPatterns;
-type CatalogEvent = typeof ANALYTICS_EVENTS[keyof typeof ANALYTICS_EVENTS];
+export type AnalyticsCatalogEvent = typeof ANALYTICS_EVENTS[keyof typeof ANALYTICS_EVENTS];
 
 export type AnalyticsEventName =
-  | Exclude<CatalogEvent, AnalyticsEventFamily>
+  | Exclude<AnalyticsCatalogEvent, AnalyticsEventFamily>
   | `${typeof ANALYTICS_EVENTS.PAGE_SCROLL}_${string}_${ScrollMilestone}`
   | `${typeof ANALYTICS_EVENTS.PAGE_ENGAGED}_${string}_${EngagementMilestone}s`
   | `${typeof ANALYTICS_EVENTS.PAGE_TIME}_${string}_${DurationBucket}`;
