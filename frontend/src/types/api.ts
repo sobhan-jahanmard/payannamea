@@ -45,6 +45,8 @@ export interface PhoneLoginPayload {
 export interface PhoneAuthStatus {
   exists: boolean;
   next_step: "login" | "setup" | "staff";
+  /** Checked only for numbers without an account; "unknown" when the check is unavailable. */
+  telegram?: "registered" | "not_registered" | "unknown";
 }
 
 export interface LoginPayload {

@@ -1,16 +1,18 @@
 "use client";
 
 import { LockKeyhole, Phone } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { captureUtmSource } from "../../lib/analytics";
 import { ANALYTICS_EVENTS } from "../../lib/analytics-events";
-import { getPhoneAuthStatus } from "../../lib/api";
+import { ApiRequestError, getPhoneAuthStatus } from "../../lib/api";
 import { CONSULTATION_ALREADY_REGISTERED, passwordSetupSchema } from "../../lib/phone-auth-schema";
+import { TELEGRAM_NOT_FOUND_CODE } from "../../lib/telegram-phone";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { useAuth } from "./AuthProvider";
+import { TelegramRequiredDialog } from "./TelegramRequiredDialog";
 
 export function PhoneAuthForm({ purpose = "login", onAuthenticated }: {
   purpose?: "login" | "consultation";
@@ -24,7 +26,21 @@ export function PhoneAuthForm({ purpose = "login", onAuthenticated }: {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [telegramMissing, setTelegramMissing] = useState(false);
+  const phoneInput = useRef<HTMLInputElement>(null);
   const prefix = `${purpose}-auth`;
+
+  function showTelegramMissing() {
+    setStep("phone");
+    setPassword("");
+    setConfirmation("");
+    setTelegramMissing(true);
+  }
+
+  function closeTelegramMissing() {
+    setTelegramMissing(false);
+    requestAnimationFrame(() => phoneInput.current?.select());
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,6 +53,10 @@ export function PhoneAuthForm({ purpose = "login", onAuthenticated }: {
         const status = await getPhoneAuthStatus(phone.trim());
         if (purpose === "consultation" && status.exists) {
           setNotice(CONSULTATION_ALREADY_REGISTERED);
+          return;
+        }
+        if (!status.exists && status.telegram === "not_registered") {
+          showTelegramMissing();
           return;
         }
         if (status.next_step === "staff") {
@@ -62,6 +82,10 @@ export function PhoneAuthForm({ purpose = "login", onAuthenticated }: {
       setConfirmation("");
       await onAuthenticated();
     } catch (submitError) {
+      if (submitError instanceof ApiRequestError && submitError.code === TELEGRAM_NOT_FOUND_CODE) {
+        showTelegramMissing();
+        return;
+      }
       setError(submitError instanceof Error ? submitError.message : "ثبت اطلاعات ناموفق بود؛ دوباره تلاش کنید.");
     } finally {
       setLoading(false);
@@ -85,7 +109,7 @@ export function PhoneAuthForm({ purpose = "login", onAuthenticated }: {
         ) : (
           <Label htmlFor={`${prefix}-phone`}>شماره موبایل فعال در تلگرام</Label>
         )}
-        <Input id={`${prefix}-phone`} className="ltr bg-white text-left" type="tel" inputMode="tel" autoComplete="username" placeholder="09123456789" maxLength={40} value={phone} readOnly={step !== "phone"} disabled={loading} onChange={(event) => { setPhone(event.target.value); setError(null); setNotice(null); }} required />
+        <Input ref={phoneInput} id={`${prefix}-phone`} className="ltr bg-white text-left" type="tel" inputMode="tel" autoComplete="username" placeholder="09123456789" maxLength={40} value={phone} readOnly={step !== "phone"} disabled={loading} onChange={(event) => { setPhone(event.target.value); setError(null); setNotice(null); }} required />
       </div>
       {step !== "phone" ? (
         <>
@@ -111,6 +135,7 @@ export function PhoneAuthForm({ purpose = "login", onAuthenticated }: {
         {step === "phone" ? <Phone className="h-4 w-4" aria-hidden="true" /> : <LockKeyhole className="h-4 w-4" aria-hidden="true" />}
         {step === "phone" ? "ادامه با شماره موبایل" : step === "login" ? "ورود با رمز عبور" : purpose === "consultation" ? "تعیین رمز و ثبت مشاوره" : "تعیین رمز و تکمیل ثبت‌نام"}
       </Button>
+      <TelegramRequiredDialog phone={phone.trim()} open={telegramMissing} onClose={closeTelegramMissing} />
       {step !== "phone" ? <Button type="button" variant="outline" disabled={loading} onClick={() => { setStep("phone"); setPassword(""); setConfirmation(""); setError(null); setNotice(null); }}>اصلاح شماره موبایل</Button> : null}
     </form>
   );

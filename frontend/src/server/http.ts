@@ -4,7 +4,8 @@ import { ZodError } from "zod";
 export class ApiError extends Error {
   constructor(
     public status: number,
-    message: string
+    message: string,
+    public code?: string
   ) {
     super(message);
   }
@@ -16,7 +17,10 @@ export function json<T>(data: T, status = 200): NextResponse<T> {
 
 export function errorResponse(error: unknown): NextResponse {
   if (error instanceof ApiError) {
-    return NextResponse.json({ detail: error.message }, { status: error.status });
+    return NextResponse.json(
+      error.code ? { detail: error.message, code: error.code } : { detail: error.message },
+      { status: error.status }
+    );
   }
 
   if (error instanceof ZodError) {

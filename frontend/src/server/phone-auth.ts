@@ -8,6 +8,7 @@ import { UserSchema } from "./db/entities";
 import { email } from "./email";
 import { ApiError } from "./http";
 import { normalizeIranianPhone } from "./phone";
+import { assertPhoneHasTelegram, checkTelegramPhone } from "./telegram-phone-check";
 
 export async function getPhoneAuthStatus(rawPhone: string): Promise<PhoneAuthStatus> {
   const phone = normalizeIranianPhone(rawPhone);
@@ -15,7 +16,9 @@ export async function getPhoneAuthStatus(rawPhone: string): Promise<PhoneAuthSta
   const user = await repo.findOneBy({ phone });
   return {
     exists: Boolean(user),
-    next_step: user && user.role !== "customer" ? "staff" : user?.password_hash ? "login" : "setup"
+    next_step: user && user.role !== "customer" ? "staff" : user?.password_hash ? "login" : "setup",
+    // Only new accounts must prove a Telegram account; existing customers keep signing in.
+    ...(user ? {} : { telegram: await checkTelegramPhone(phone) })
   };
 }
 
@@ -23,6 +26,10 @@ export async function loginWithPhone(input: PhoneLoginPayload, signupIp?: string
   const phone = normalizeIranianPhone(input.phone);
   const utmSource = input.utm_source?.trim().slice(0, 100) || null;
   const dataSource = await getDataSource();
+  // Check outside the transaction so the advisory lock is never held during a network call.
+  if (!(await dataSource.getRepository(UserSchema).existsBy({ phone }))) {
+    await assertPhoneHasTelegram(phone);
+  }
   const result = await dataSource.transaction(async (manager) => {
     // Share the lock with staff-created customers and consultation requests.
     await manager.query("select pg_advisory_xact_lock(hashtext($1))", [phone]);

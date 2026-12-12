@@ -84,6 +84,12 @@ function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+export class ApiRequestError extends Error {
+  constructor(message: string, public status: number, public code?: string) {
+    super(message);
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const headers = new Headers(options?.headers);
   const isForm = typeof FormData !== "undefined" && options?.body instanceof FormData;
@@ -103,13 +109,15 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
   if (!response.ok) {
     let message = response.statusText;
+    let code: string | undefined;
     try {
       const body = await response.json();
       message = body.detail ?? message;
+      code = typeof body.code === "string" ? body.code : undefined;
     } catch {
       message = response.statusText;
     }
-    throw new Error(Array.isArray(message) ? JSON.stringify(message) : message);
+    throw new ApiRequestError(Array.isArray(message) ? JSON.stringify(message) : message, response.status, code);
   }
 
   if (response.status === 204) {

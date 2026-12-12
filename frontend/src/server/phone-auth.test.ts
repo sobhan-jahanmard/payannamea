@@ -59,6 +59,12 @@ test("mandatory password setup, returning customer login and duplicate consultat
   const signupMock = t.mock.method(email, "sendNewUserSignup", async () => true);
   t.mock.method(email, "sendConsultationLead", async () => true);
   const fetchMock = t.mock.method(globalThis, "fetch", async () => { throw new Error("Unexpected network request"); });
+  const telegramCheck = process.env.TELEGRAM_PHONE_CHECK;
+  process.env.TELEGRAM_PHONE_CHECK = "off";
+  t.after(() => {
+    if (telegramCheck === undefined) delete process.env.TELEGRAM_PHONE_CHECK;
+    else process.env.TELEGRAM_PHONE_CHECK = telegramCheck;
+  });
   try {
     // All fixtures live in connection-local tables and disappear on rollback.
     await runner.query("CREATE TEMP TABLE users (LIKE public.users INCLUDING DEFAULTS) ON COMMIT DROP");
@@ -83,7 +89,7 @@ test("mandatory password setup, returning customer login and duplicate consultat
     const initialStatus = await status("۰۹۱۲۱۲۳۴۵۶۷");
     assert.equal(initialStatus.status, 200);
     const initialBody = await initialStatus.json();
-    assert.deepEqual(initialBody, { exists: false, next_step: "setup" });
+    assert.deepEqual(initialBody, { exists: false, next_step: "setup", telegram: "unknown" });
     assert.equal("access_token" in initialBody, false);
     assert.equal((await phoneStatus(request("/api/auth/phone/status", { phone: "09121234567" }, { "sec-fetch-site": "cross-site" }))).status, 403);
     assert.equal((await status("invalid-phone")).status, 422);
@@ -99,6 +105,16 @@ test("mandatory password setup, returning customer login and duplicate consultat
       assert.equal((await rejected.json()).access_token, undefined);
     }
     assert.equal((await runner.query("SELECT count(*)::int AS total FROM users"))[0].total, 0);
+
+    // Numbers without Telegram cannot open a new account.
+    process.env.TELEGRAM_PHONE_CHECK = "mock";
+    process.env.TELEGRAM_PHONE_CHECK_MOCK_MISSING = "09990000000";
+    assert.deepEqual(await (await status("09990000000")).json(), { exists: false, next_step: "setup", telegram: "not_registered" });
+    const noTelegram = await login({ phone: "09990000000", ...credentials, purpose: "consultation" });
+    assert.equal(noTelegram.status, 422);
+    assert.equal((await noTelegram.json()).code, "telegram_not_found");
+    assert.equal((await runner.query("SELECT count(*)::int AS total FROM users"))[0].total, 0);
+    process.env.TELEGRAM_PHONE_CHECK = "off";
 
     const first = await login({ phone: "۰۹۱۲۱۲۳۴۵۶۷", ...credentials, purpose: "consultation", utm_source: "telegram" }, { "x-real-ip": "192.0.2.1" });
     assert.equal(first.status, 200);
