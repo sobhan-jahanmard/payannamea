@@ -3,25 +3,24 @@ import { afterEach, test } from "node:test";
 
 import { TELEGRAM_NOT_FOUND_CODE } from "../lib/telegram-phone";
 import { ApiError } from "./http";
-import { assertPhoneHasTelegram, checkTelegramPhone, clearTelegramPhoneCache } from "./telegram-phone-check";
+import {
+  assertPhoneHasTelegram, checkTelegramPhone, setTelegramPhoneResolverForTests, statusFromResolveError
+} from "./telegram-phone-check";
 
 const saved = { ...process.env };
 afterEach(() => {
   process.env = { ...saved };
-  clearTelegramPhoneCache();
+  setTelegramPhoneResolverForTests(null);
 });
-
-function gatewayReply(body: unknown) {
-  return async () => new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
-}
 
 test("without configuration the check is skipped and never blocks", async (t) => {
   delete process.env.TELEGRAM_PHONE_CHECK;
-  delete process.env.TELEGRAM_GATEWAY_TOKEN;
-  const fetchMock = t.mock.method(globalThis, "fetch", async () => { throw new Error("Unexpected network request"); });
+  delete process.env.TELEGRAM_SESSION;
+  const resolver = t.mock.fn(async () => "not_registered" as const);
+  setTelegramPhoneResolverForTests(resolver);
   assert.equal(await checkTelegramPhone("09121234567"), "unknown");
   await assertPhoneHasTelegram("09121234567");
-  assert.equal(fetchMock.mock.callCount(), 0);
+  assert.equal(resolver.mock.callCount(), 0);
 });
 
 test("mock mode flags only the configured test numbers", async () => {
@@ -34,27 +33,37 @@ test("mock mode flags only the configured test numbers", async () => {
     (error) => error instanceof ApiError && error.status === 422 && error.code === TELEGRAM_NOT_FOUND_CODE);
 });
 
-test("gateway sends E.164 with bearer token and caches confirmed results", async (t) => {
-  process.env.TELEGRAM_GATEWAY_TOKEN = "test-token";
-  const fetchMock = t.mock.method(globalThis, "fetch", gatewayReply({ ok: true, result: { request_id: "1" } }));
+test("a configured session uses MTProto with E.164 numbers and caches answers", async (t) => {
+  process.env.TELEGRAM_SESSION = "session";
+  delete process.env.TELEGRAM_PHONE_CHECK;
+  const resolver = t.mock.fn(async (phone: string) => phone === "+989990000000" ? "not_registered" as const : "registered" as const);
+  setTelegramPhoneResolverForTests(resolver);
   assert.equal(await checkTelegramPhone("09121234567"), "registered");
   assert.equal(await checkTelegramPhone("+989121234567"), "registered");
-  assert.equal(fetchMock.mock.callCount(), 1);
-  const [url, init] = fetchMock.mock.calls[0].arguments as [string, RequestInit];
-  assert.equal(url, "https://gatewayapi.telegram.org/checkSendAbility");
-  assert.equal(new Headers(init.headers).get("authorization"), "Bearer test-token");
-  assert.deepEqual(JSON.parse(String(init.body)), { phone_number: "+989121234567" });
+  assert.equal(resolver.mock.callCount(), 1);
+  assert.deepEqual(resolver.mock.calls[0].arguments, ["+989121234567"]);
+  await assert.rejects(assertPhoneHasTelegram("09990000000"), (error) => error instanceof ApiError && error.code === TELEGRAM_NOT_FOUND_CODE);
 });
 
-test("gateway phone errors block; token, balance and network errors fail open", async (t) => {
-  process.env.TELEGRAM_GATEWAY_TOKEN = "test-token";
+test("lookup failures fail open and are not cached", async (t) => {
+  process.env.TELEGRAM_SESSION = "session";
   t.mock.method(console, "warn", () => undefined);
-  const fetchMock = t.mock.method(globalThis, "fetch", gatewayReply({ ok: false, error: "PHONE_NUMBER_NOT_FOUND" }));
-  assert.equal(await checkTelegramPhone("09121111111"), "not_registered");
-  fetchMock.mock.mockImplementation(gatewayReply({ ok: false, error: "ACCESS_TOKEN_INVALID" }));
-  assert.equal(await checkTelegramPhone("09122222222"), "unknown");
-  fetchMock.mock.mockImplementation(gatewayReply({ ok: false, error: "BALANCE_NOT_ENOUGH" }));
-  assert.equal(await checkTelegramPhone("09123333333"), "unknown");
-  fetchMock.mock.mockImplementation(async () => { throw new Error("timeout"); });
-  assert.equal(await checkTelegramPhone("09124444444"), "unknown");
+  let fail = true;
+  const resolver = t.mock.fn(async () => {
+    if (fail) throw new Error("network down");
+    return "registered" as const;
+  });
+  setTelegramPhoneResolverForTests(resolver);
+  assert.equal(await checkTelegramPhone("09121234567"), "unknown");
+  await assertPhoneHasTelegram("09121234567");
+  fail = false;
+  assert.equal(await checkTelegramPhone("09121234567"), "registered");
+});
+
+test("only Telegram's phone errors mean the number has no account", () => {
+  assert.equal(statusFromResolveError("PHONE_NOT_OCCUPIED"), "not_registered");
+  assert.equal(statusFromResolveError("PHONE_NUMBER_INVALID"), "not_registered");
+  for (const message of ["AUTH_KEY_UNREGISTERED", "AUTH_KEY_DUPLICATED", "FLOOD_WAIT_30", "A wait of 30 seconds is required", "timeout"]) {
+    assert.equal(statusFromResolveError(message), "unknown");
+  }
 });
