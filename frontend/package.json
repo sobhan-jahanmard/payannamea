@@ -17,7 +17,7 @@
     "test:service-pricing": "tsx --test src/server/service-pricing.test.ts",
     "test:advertising": "tsx --test src/server/advertising.test.ts",
     "test:analytics": "tsx --test src/server/analytics.test.ts src/lib/analytics.test.ts",
-    "test:phone-auth": "tsx --test src/server/phone-auth.test.ts src/server/telegram-phone-check.test.ts",
+    "test:phone-auth": "tsx --test src/server/phone-auth.test.ts src/server/telegram-phone-check.test.ts src/server/throttle.test.ts",
     "db:create-admin": "tsx src/server/scripts/create-admin.ts",
     "report-followups": "tsx src/server/scripts/send-new-followups-report.ts",
     "report-contacted-followups": "tsx src/server/scripts/send-contacted-followups-report.ts"

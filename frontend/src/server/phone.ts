@@ -31,3 +31,16 @@ export function getRequestIp(request: Request): string | null {
   ];
   return candidates.find((candidate) => candidate && isIP(candidate) !== 0) ?? null;
 }
+
+/**
+ * Client IP for rate limiting. Uses only headers Vercel overwrites at its edge
+ * (x-real-ip, then x-forwarded-for); cf-connecting-ip is ignored because the site
+ * is not behind Cloudflare, so a client could set it to any value.
+ */
+export function getRateLimitIp(request: Request): string | null {
+  const candidates = [
+    request.headers.get("x-real-ip")?.trim(),
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+  ];
+  return candidates.find((candidate) => candidate && isIP(candidate) !== 0) ?? null;
+}

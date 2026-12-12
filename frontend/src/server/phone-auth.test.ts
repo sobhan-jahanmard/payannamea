@@ -15,7 +15,7 @@ import { CONSULTATION_ALREADY_REGISTERED, passwordSetupSchema } from "../lib/pho
 import { getDataSource } from "./db/data-source";
 import { email } from "./email";
 import { ApiError } from "./http";
-import { getRequestIp, normalizeIranianPhone } from "./phone";
+import { getRateLimitIp, getRequestIp, normalizeIranianPhone } from "./phone";
 
 test("phone normalization accepts local digits and country prefixes, rejects invalid numbers", () => {
   for (const input of ["09121234567", "۰۹۱۲۱۲۳۴۵۶۷", "٠٩١٢١٢٣٤٥٦٧", "+98 (912) 123-4567", "00989121234567", "989121234567"]) {
@@ -24,6 +24,11 @@ test("phone normalization accepts local digits and country prefixes, rejects inv
   for (const input of ["", "0912", "08121234567", "091212345678", "0912abc4567"]) {
     assert.throws(() => normalizeIranianPhone(input), (error) => error instanceof ApiError && error.status === 422);
   }
+});
+
+test("rate-limit IP ignores the client-controlled Cloudflare header", () => {
+  assert.equal(getRateLimitIp(new Request("http://localhost", { headers: { "cf-connecting-ip": "203.0.113.9", "x-real-ip": "192.0.2.5" } })), "192.0.2.5");
+  assert.equal(getRateLimitIp(new Request("http://localhost", { headers: { "cf-connecting-ip": "203.0.113.9" } })), null);
 });
 
 test("signup IP only accepts valid proxy addresses", () => {

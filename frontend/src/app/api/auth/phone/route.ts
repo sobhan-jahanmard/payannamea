@@ -5,6 +5,7 @@ import { ApiError, errorResponse, json } from "../../../../server/http";
 import { serializeUser } from "../../../../server/orders";
 import { getRequestIp } from "../../../../server/phone";
 import { loginWithPhone } from "../../../../server/phone-auth";
+import { HOUR, throttle } from "../../../../server/throttle";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ const schema = z.object({
   utm_source: z.string().trim().min(1).max(100).nullable().optional()
 });
 
-export async function POST(request: Request) {
+export const POST = throttle({ name: "auth-phone-login", limit: 10, ttl: HOUR }, async (request: Request) => {
   try {
     if (request.headers.get("sec-fetch-site") === "cross-site") {
       throw new ApiError(403, "Cross-site requests are not accepted");
@@ -32,4 +33,4 @@ export async function POST(request: Request) {
   } catch (error) {
     return errorResponse(error);
   }
-}
+});
